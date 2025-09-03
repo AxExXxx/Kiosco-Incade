@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kiosco INCADÉ · Prototipo con IA</title>
+  <style>
+    :root{
+      --bg:#0b1020;         /* fondo profundo */
+      --card:#121830;       /* tarjetas */
+      --muted:#8aa0ff;      /* acentos suaves */
+      --pri:#6ee7ff;        /* primario */
+      --pri-2:#72f1b8;      /* secundario */
+      --txt:#e6ebff;        /* texto */
+      --danger:#ff6b6b;
+      --ok:#6bff95;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(1200px 800px at 10% -10%,#16213e22 0,#0000 60%),
+                        radial-gradient(800px 600px at 110% 10%,#1b2a6b22 0,#0000 60%),
+                        var(--bg);color:var(--txt);font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;}
+    header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#0b1020ee, #0b1020aa, #0b102000);backdrop-filter:blur(6px)}
+    .wrap{max-width:1150px;margin:0 auto;padding:18px}
+    .bar{display:flex;gap:14px;align-items:center;justify-content:space-between}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(from 130deg,var(--pri),var(--pri-2));box-shadow:var(--shadow);font-weight:800;color:#0b1020}
+    h1{font-size:1.15rem;margin:0}
+    .pill{padding:8px 12px;border:1px solid #2a335a;border-radius:999px;background:#0e1430}
+
+    .grid{display:grid;grid-template-columns: 1fr 360px;gap:20px}
+    @media (max-width: 980px){.grid{grid-template-columns:1fr}}
+
+    .card{background:linear-gradient(180deg,#121830, #0f1530); border:1px solid #27305a; border-radius:var(--radius); box-shadow:var(--shadow)}
+    .card-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid #222b55}
+    .card-body{padding:16px 18px}
+
+    .controls{display:flex;gap:10px;flex-wrap:wrap}
+    input,select,button{font:inherit;color:var(--txt)}
+    input[type="text"],input[type="number"],select{background:#0c1230;border:1px solid #2a335a;border-radius:12px;padding:10px 12px;outline:none}
+    input:focus,select:focus{border-color:var(--pri)}
+    .btn{background:linear-gradient(180deg,var(--pri),#59d1ff);border:0;border-radius:12px;padding:10px 14px;font-weight:700;color:#041423;cursor:pointer;box-shadow:0 8px 20px #58d0ff42}
+    .btn.secondary{background:linear-gradient(180deg,#7bf3c8,#57daa9)}
+    .btn.ghost{background:#0c1230;border:1px solid #2a335a;color:var(--txt)}
+    .btn.danger{background:linear-gradient(180deg,#ff8d8d,#ff6b6b)}
+
+    .products{display:grid;grid-template-columns: repeat( auto-fill, minmax(180px,1fr) ); gap:14px}
+    .prod{background:linear-gradient(180deg,#141b3a,#121832);border:1px solid #2a335a;border-radius:16px;padding:12px;display:flex;gap:10px;flex-direction:column}
+    .thumb{height:110px;border-radius:12px;display:grid;place-items:center;font-size:40px;background:radial-gradient(180px 110px at 40% 10%, #24306a, #0d1330)}
+    .prod h4{margin:6px 0 2px}
+    .meta{opacity:.85;font-size:.9rem}
+    .price{font-weight:800;color:var(--pri)}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .qty{display:flex;align-items:center;gap:8px}
+    .chip{font-size:.75rem;padding:4px 8px;border:1px solid #2a335a;border-radius:999px;background:#0d1435}
+
+    .assistant{position:sticky;top:72px}
+    .assistant .bot{display:flex;gap:12px;align-items:flex-start}
+    .avatar{min-width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 30% 30%,#7bf3c8,#6ee7ff);color:#041423;font-weight:900}
+    .bubble{flex:1;background:linear-gradient(180deg,#151c3c,#121832);border:1px solid #2a335a;border-radius:16px;padding:12px}
+    .bubble small{opacity:.8}
+    .chat{display:flex;gap:10px;margin-top:10px}
+    .chat input{flex:1}
+
+    .cart{position:fixed;right:18px;bottom:18px;z-index:5}
+    .cart .floating{display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,#7bf3c8,#57daa9);color:#041423;border-radius:999px;padding:12px 16px;font-weight:800;box-shadow:var(--shadow);cursor:pointer}
+    .badge{background:#041423;color:#7bf3c8;border-radius:999px;padding:2px 8px}
+
+    dialog{border:1px solid #2a335a;background:linear-gradient(180deg,#111737,#0c1230);border-radius:20px;color:var(--txt);box-shadow:var(--shadow);max-width:560px}
+    dialog::backdrop{background:#000a}
+    .modal-head{padding:14px 18px;border-bottom:1px solid #27305a;display:flex;align-items:center;justify-content:space-between}
+    .modal-body{padding:16px 18px}
+    .ticket{background:#0c1230;border:1px dashed #2a335a;border-radius:14px;padding:12px}
+
+    .footer{opacity:.7;text-align:center;padding:14px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <div class="brand">
+        <div class="logo">AI</div>
+        <div>
+          <h1>Kiosco INCADÉ · Prototipo con IA</h1>
+          <div class="pill" id="student-status">No has iniciado sesión</div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn ghost" id="btn-login">Iniciar sesión</button>
+        <button class="btn secondary" id="btn-history" title="Ver tus compras">Historial</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap grid">
+    <!-- Productos -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <strong>Catálogo para estudiantes</strong>
+          <div style="opacity:.8;font-size:.9rem">Esenciales del día a día · Precios en ARS</div>
+        </div>
+        <div class="controls">
+          <input id="search" type="text" placeholder="Buscar (agua, yerba, alfajor…)" />
+          <select id="filter">
+            <option value="">Todas las categorías</option>
+            <option>Bebidas</option>
+            <option>Snacks</option>
+            <option>Infusiones</option>
+            <option>Útiles</option>
+          </select>
+        </div>
+      </div>
+      <div class="card-body">
+        <div id="prod-list" class="products"></div>
+      </div>
+    </section>
+
+    <!-- Asistente virtual -->
+    <aside class="assistant">
+      <div class="card">
+        <div class="card-head"><strong>Asistente Aki 🤖</strong><span class="chip" id="mood">activo</span></div>
+        <div class="card-body">
+          <div class="bot">
+            <div class="avatar">AI</div>
+            <div class="bubble">
+              <div id="assistant-text">¡Hola! Soy <b>Aki</b>, tu asistente del kiosco. Inicia sesión con tu <b>matrícula</b> para recomendarte cosas ricas y útiles ✨</div>
+              <small id="assistant-tip"></small>
+            </div>
+          </div>
+          <div class="chat">
+            <input id="chat-input" type="text" placeholder="Pregúntame: ¿Qué me recomendás para estudiar?"/>
+            <button class="btn" id="chat-send">Enviar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="card-head"><strong>Recomendado para vos</strong><span class="chip" id="rec-reason">nuevo</span></div>
+        <div class="card-body">
+          <div id="recs" class="products"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Botón Carrito -->
+  <div class="cart">
+    <button id="open-cart" class="floating">🛒 Carrito <span class="badge" id="cart-count">0</span></button>
+  </div>
+
+  <!-- Modal Login/Registro -->
+  <dialog id="login-modal">
+    <div class="modal-head">
+      <strong>Ingreso con matrícula</strong>
+      <button class="btn ghost" onclick="loginModal.close()">Cerrar</button>
+    </div>
+    <div class="modal-body">
+      <p>Si es tu primera vez, te matriculamos en segundos.</p>
+      <div class="controls" style="gap:12px;flex-wrap:wrap">
+        <input id="mat-input" type="text" placeholder="Matrícula (ej: 2025-001)" />
+        <input id="name-input" type="text" placeholder="Nombre (Valentín, Jose, Fran)" />
+        <button class="btn" id="do-login">Entrar</button>
+      </div>
+      <small>Ejemplos válidos: <b>Valentin</b>, <b>Jose</b>, <b>Fran</b>. Tu sesión quedará recordada en este dispositivo.</small>
+    </div>
+  </dialog>
+
+  <!-- Modal Carrito / Checkout -->
+  <dialog id="cart-modal">
+    <div class="modal-head">
+      <strong>Tu carrito</strong>
+      <button class="btn ghost" onclick="cartModal.close()">Cerrar</button>
+    </div>
+    <div class="modal-body">
+      <div id="cart-items"></div>
+      <hr style="border-color:#27305a;margin:14px 0"/>
+      <div class="row"><div>Total</div><div id="cart-total" class="price">$0</div></div>
+      <div style="margin-top:12px">
+        <div style="margin:10px 0 6px">Medio de pago</div>
+        <div class="controls">
+          <label><input type="radio" name="pay" value="Efectivo" checked> Efectivo</label>
+          <label><input type="radio" name="pay" value="Tarjeta"> Tarjeta débito/crédito</label>
+          <label><input type="radio" name="pay" value="Mercado Pago"> Mercado Pago (QR)</label>
+        </div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn danger" id="clear-cart">Vaciar</button>
+        <button class="btn" id="checkout">Finalizar compra</button>
+      </div>
+      <div id="qr-box" style="display:none;margin-top:12px" class="ticket">
+        <div><b>Escaneá el QR con Mercado Pago</b></div>
+        <canvas id="qr" width="240" height="240" style="background:#0b1020;border-radius:12px;margin-top:8px"></canvas>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal Historial -->
+  <dialog id="history-modal">
+    <div class="modal-head">
+      <strong>Historial de compras</strong>
+      <button class="btn ghost" onclick="historyModal.close()">Cerrar</button>
+    </div>
+    <div class="modal-body" id="history-content"></div>
+  </dialog>
+
+  <!-- Modal Ticket -->
+  <dialog id="ticket-modal">
+    <div class="modal-head">
+      <strong>Ticket</strong>
+      <button class="btn ghost" onclick="ticketModal.close()">Cerrar</button>
+    </div>
+    <div class="modal-body">
+      <div class="ticket" id="ticket"></div>
+    </div>
+  </dialog>
+
+  <footer class="footer">Prototipo académico · INCADÉ · Hecho con HTML/CSS/JS — Asistente Aki (reglas simples + memoria local)</footer>
+
+  <script>
+    // ======== Datos ========
+    const PRODUCTS = [
+      {id:'p01', n:'Agua 500ml', c:'Bebidas', p:1200, ico:'💧'},
+      {id:'p02', n:'Gaseosa cola 500ml', c:'Bebidas', p:1700, ico:'🥤'},
+      {id:'p03', n:'Jugo naranja 500ml', c:'Bebidas', p:1600, ico:'🧃'},
+      {id:'p04', n:'Energética 473ml', c:'Bebidas', p:2200, ico:'⚡'},
+      {id:'p05', n:'Galletitas Oreo', c:'Snacks', p:1500, ico:'🍪'},
+      {id:'p06', n:'Galletitas de agua', c:'Snacks', p:1100, ico:'🥠'},
+      {id:'p07', n:'Alfajor triple', c:'Snacks', p:1400, ico:'🍫'},
+      {id:'p08', n:'Barrita de cereal', c:'Snacks', p:1300, ico:'🥜'},
+      {id:'p09', n:'Papas fritas', c:'Snacks', p:1800, ico:'🍟'},
+      {id:'p10', n:'Mix frutos secos', c:'Snacks', p:2100, ico:'🥨'},
+      {id:'p11', n:'Sándwich JyQ', c:'Snacks', p:2500, ico:'🥪'},
+      {id:'p12', n:'Yerba mate 500g', c:'Infusiones', p:4200, ico:'🧉'},
+      {id:'p13', n:'Saquitos mate cocido x25', c:'Infusiones', p:2400, ico:'🍵'},
+      {id:'p14', n:'Café instantáneo 50g', c:'Infusiones', p:2600, ico:'☕'},
+      {id:'p15', n:'Cuaderno A5 rayado', c:'Útiles', p:3100, ico:'📒'},
+    ];
+
+    // ======== Estado ========
+    const $ = (q)=>document.querySelector(q);
+    const $$ = (q)=>document.querySelectorAll(q);
+
+    const loginModal = $('#login-modal');
+    const cartModal  = $('#cart-modal');
+    const historyModal = $('#history-modal');
+    const ticketModal = $('#ticket-modal');
+
+    const state = {
+      user: null,     // {mat, name}
+      cart: {},       // {id: qty}
+      history: [],    // [{time, items:[{id,qty}], total, pay}]
+    }
+
+    const LS_KEYS = {
+      users: 'kiosk_users',     // {matricula: {name, favs:{cat:count}, lastSeen}}
+      carts: 'kiosk_cart_',     // + matricula
+      hist:  'kiosk_hist_',
+    }
+
+    const KNOWN = new Set(['Valentin','Jose','Fran','Valentín']);
+
+    // ======== Utiles ========
+    const money = n => '$' + n.toLocaleString('es-AR');
+
+    function loadUsers(){
+      return JSON.parse(localStorage.getItem(LS_KEYS.users) || '{}');
+    }
+    function saveUsers(u){
+      localStorage.setItem(LS_KEYS.users, JSON.stringify(u));
+    }
+    function saveCart(){
+      if(!state.user) return;
+      localStorage.setItem(LS_KEYS.carts + state.user.mat, JSON.stringify(state.cart));
+    }
+    function loadCart(){
+      if(!state.user) return;
+      state.cart = JSON.parse(localStorage.getItem(LS_KEYS.carts + state.user.mat) || '{}');
+    }
+    function saveHist(){
+      if(!state.user) return;
+      localStorage.setItem(LS_KEYS.hist + state.user.mat, JSON.stringify(state.history));
+    }
+    function loadHist(){
+      if(!state.user) return;
+      state.history = JSON.parse(localStorage.getItem(LS_KEYS.hist + state.user.mat) || '[]');
+    }
+
+    function speak(text){
+      try{ const u = new SpeechSynthesisUtterance(text); u.lang = 'es-AR'; speechSynthesis.speak(u);}catch(e){}
+    }
+
+    // ======== Render ========
+    function renderProducts(list){
+      const wrap = $('#prod-list');
+      wrap.innerHTML = '';
+      list.forEach(prod => {
+        const q = state.cart[prod.id] || 0;
+        const el = document.createElement('div');
+        el.className = 'prod';
+        el.innerHTML = `
+          <div class="thumb">${prod.ico}</div>
+          <h4>${prod.n}</h4>
+          <div class="row"><span class="chip">${prod.c}</span><span class="price">${money(prod.p)}</span></div>
+          <div class="row">
+            <div class="qty">
+              <button class="btn ghost" data-act="dec">−</button>
+              <span>${q}</span>
+              <button class="btn" data-act="inc">+</button>
+            </div>
+            <button class="btn secondary" data-act="add">Agregar</button>
+          </div>`;
+        el.querySelector('[data-act="inc"]').onclick = ()=>{ state.cart[prod.id]=(state.cart[prod.id]||0)+1; updateCartUI(); }
+        el.querySelector('[data-act="dec"]').onclick = ()=>{ if((state.cart[prod.id]||0)>0){state.cart[prod.id]-=1; updateCartUI();} }
+        el.querySelector('[data-act="add"]').onclick = ()=>{ state.cart[prod.id]=(state.cart[prod.id]||0)+1; updateCartUI(); toast(`Añadido: ${prod.n}`) }
+        wrap.appendChild(el);
+      });
+    }
+
+    function updateCartUI(){
+      saveCart();
+      const count = Object.values(state.cart).reduce((a,b)=>a+b,0);
+      $('#cart-count').textContent = count;
+      // rerender products qty
+      const term = $('#search').value.toLowerCase();
+      const cat  = $('#filter').value;
+      const filtered = PRODUCTS.filter(p => (p.n.toLowerCase().includes(term)) && (!cat || p.c===cat));
+      renderProducts(filtered);
+    }
+
+    function renderCart(){
+      const box = $('#cart-items');
+      box.innerHTML = '';
+      let total = 0;
+      Object.entries(state.cart).forEach(([id,qty])=>{
+        const p = PRODUCTS.find(x=>x.id===id);
+        if(!p||qty<=0) return;
+        const line = document.createElement('div');
+        line.className='row';
+        line.style.margin='8px 0';
+        const sub = p.p*qty; total+=sub;
+        line.innerHTML = `<div>${p.n} × ${qty}</div><div>${money(sub)}</div>`;
+        box.appendChild(line);
+      })
+      $('#cart-total').textContent = money(total);
+    }
+
+    function renderHistory(){
+      const box = $('#history-content');
+      if(!state.history.length){ box.innerHTML = '<small>Aún no hay compras.</small>'; return }
+      box.innerHTML = state.history.map(h=>{
+        const when = new Date(h.time).toLocaleString('es-AR');
+        const items = h.items.map(i=>{
+          const p = PRODUCTS.find(x=>x.id===i.id); return `${p.n} × ${i.qty}`;}).join(', ');
+        return `<div class="ticket" style="margin:8px 0">🧾 <b>${when}</b> — ${items}<br>Total: ${money(h.total)} — Pago: ${h.pay}</div>`
+      }).join('');
+    }
+
+    function renderRecs(){
+      const users = loadUsers();
+      const me = state.user ? users[state.user.mat] : null;
+      let recs = [];
+      // Reglas simples de "IA":
+      // 1) Si hay favoritas por categoría, ofrecer top de esa categoría
+      // 2) Si es de mañana, sugerir Infusiones; si es tarde, Snacks; si hay calor (simulado), Bebidas
+      const hour = new Date().getHours();
+      const byCat = me?.favs || {};
+      let topCat = Object.entries(byCat).sort((a,b)=>b[1]-a[1])[0]?.[0];
+      if(!topCat){ topCat = hour < 12 ? 'Infusiones' : (hour < 18 ? 'Snacks' : 'Bebidas'); }
+      recs = PRODUCTS.filter(p=>p.c===topCat).slice(0,4);
+      $('#rec-reason').textContent = topCat.toLowerCase();
+
+      const wrap = $('#recs');
+      wrap.innerHTML = '';
+      recs.forEach(p=>{
+        const el = document.createElement('div');
+        el.className='prod';
+        el.innerHTML = `<div class="thumb">${p.ico}</div><h4>${p.n}</h4><div class="row"><span class="chip">${p.c}</span><span class="price">${money(p.p)}</span></div><button class="btn secondary">Agregar</button>`;
+        el.querySelector('button').onclick=()=>{ state.cart[p.id]=(state.cart[p.id]||0)+1; updateCartUI(); toast(`Añadido: ${p.n}`)}
+        wrap.appendChild(el);
+      })
+    }
+
+    function toast(msg){
+      const t = document.createElement('div');
+      t.textContent = msg; t.style.position='fixed'; t.style.left='50%'; t.style.top='14px'; t.style.transform='translateX(-50%)'; t.style.background='#0c1230'; t.style.border='1px solid #2a335a'; t.style.borderRadius='999px'; t.style.padding='10px 14px'; t.style.boxShadow='var(--shadow)'; t.style.zIndex=9;
+      document.body.appendChild(t); setTimeout(()=>t.remove(), 1100);
+    }
+
+    // ======== Asistente ========
+    const TIPS = [
+      'Tip: si estudiás mucho, hidratate con agua 💧',
+      'Consejo: combiná galletitas + café para una tarde de código ☕🍪',
+      'Dato: la yerba rinde más con agua a 75–80°C 🧉',
+      'Atajo: usá el buscador para filtrar por nombre o categoría 🔎',
+    ];
+
+    function assistantSay(text, alsoSpeak=true){
+      $('#assistant-text').innerHTML = text;
+      if(alsoSpeak) speak(text.replace(/<[^>]+>/g,''));
+      $('#assistant-tip').textContent = TIPS[Math.floor(Math.random()*TIPS.length)];
+    }
+
+    function greet(){
+      if(!state.user){ assistantSay('¡Hola! Soy <b>Aki</b>. Inicia sesión con tu <b>matrícula</b> para ayudarte ✨'); return; }
+      const h = new Date().getHours();
+      const saludo = h<12? '¡Buen día' : (h<20? '¡Buenas' : '¡Buenas noches');
+      assistantSay(`${saludo}, <b>${state.user.name}</b>! ¿Qué te preparo hoy? Puedo recomendarte según tu historial.`, false);
+    }
+
+    // ======== Login / Registro ========
+    function setStatus(){
+      if(state.user){
+        $('#student-status').textContent = `Sesión: ${state.user.name} · Matrícula ${state.user.mat}`;
+      } else {
+        $('#student-status').textContent = 'No has iniciado sesión';
+      }
+      greet();
+      renderRecs();
+    }
+
+    function doLogin(){
+      const mat = $('#mat-input').value.trim();
+      let name = $('#name-input').value.trim();
+      if(!mat){ toast('Ingresá tu matrícula'); return; }
+      const users = loadUsers();
+      if(!name && users[mat]) name = users[mat].name;
+      if(!name){ toast('Ingresá tu nombre'); return; }
+      // Registrar si no existe
+      if(!users[mat]){
+        users[mat] = { name, favs:{}, lastSeen: Date.now() };
+        saveUsers(users);
+        assistantSay(`¡Bienvenido/a, <b>${name}</b>! Te matriculamos correctamente. Ya podés comprar. 🥳`);
+      } else {
+        assistantSay(`¡Hola de nuevo, <b>${name}</b>! Te extrañé. ¿Repetimos lo de siempre? 😎`);
+      }
+      state.user = {mat, name};
+      loadCart();
+      loadHist();
+      setStatus();
+      loginModal.close();
+    }
+
+    // ======== Búsqueda/Filtrado ========
+    $('#search').addEventListener('input', updateCartUI);
+    $('#filter').addEventListener('change', updateCartUI);
+
+    // ======== Eventos UI ========
+    $('#btn-login').onclick = ()=> loginModal.showModal();
+    $('#do-login').onclick = doLogin;
+
+    $('#open-cart').onclick = ()=>{ renderCart(); cartModal.showModal(); };
+    $('#clear-cart').onclick = ()=>{ state.cart={}; updateCartUI(); renderCart(); };
+
+    $('#checkout').onclick = ()=>{
+      if(!state.user){ toast('Iniciá sesión para comprar'); return; }
+      const items = Object.entries(state.cart).map(([id,qty])=>({id,qty})).filter(i=>i.qty>0);
+      if(!items.length){ toast('Tu carrito está vacío'); return; }
+      const total = Object.entries(state.cart).reduce((sum,[id,qty])=>{ const p = PRODUCTS.find(x=>x.id===id); return sum + (p.p*qty); },0);
+      const pay = Array.from(document.getElementsByName('pay')).find(r=>r.checked)?.value || 'Efectivo';
+
+      // actualiza favoritos por categoría (memoria simple tipo IA)
+      const users = loadUsers();
+      const me = users[state.user.mat];
+      items.forEach(it=>{ const p = PRODUCTS.find(x=>x.id===it.id); me.favs[p.c]=(me.favs[p.c]||0)+it.qty; });
+      me.lastSeen = Date.now();
+      saveUsers(users);
+
+      // guarda historial
+      const record = { time: Date.now(), items, total, pay };
+      state.history.unshift(record);
+      saveHist();
+
+      // ticket visual
+      const num = Math.floor(100000 + Math.random()*900000);
+      $('#ticket').innerHTML = `
+        <div>INCADÉ Kiosco — Ticket <b>#${num}</b></div>
+        <div style="opacity:.8;margin:6px 0">${new Date(record.time).toLocaleString('es-AR')}</div>
+        <hr style="border-color:#27305a"/>
+        ${items.map(it=>{ const p=PRODUCTS.find(x=>x.id===it.id); return `<div class='row'><span>${p.n} × ${it.qty}</span><span>${money(p.p*it.qty)}</span></div>`}).join('')}
+        <hr style="border-color:#27305a"/>
+        <div class='row'><b>Total</b><b>${money(total)}</b></div>
+        <div>Método: <b>${pay}</b></div>
+      `;
+      ticketModal.showModal();
+
+      // Simular QR si es MP
+      if(pay==='Mercado Pago'){
+        $('#qr-box').style.display='block';
+        drawFakeQR('#qr');
+      } else {
+        $('#qr-box').style.display='none';
+      }
+
+      assistantSay(`Compra realizada, <b>${state.user.name}</b>. ¡Gracias! Guardé tus preferencias para próximas recomendaciones ✨`, false);
+
+      // limpiar carrito
+      state.cart = {};
+      updateCartUI();
+      renderCart();
+    };
+
+    $('#btn-history').onclick = ()=>{ if(!state.user){ toast('Iniciá sesión para ver tu historial'); return; } renderHistory(); historyModal.showModal(); };
+
+    // Chat simple con Aki
+    $('#chat-send').onclick = handleChat;
+    $('#chat-input').addEventListener('keydown', (e)=>{ if(e.key==='Enter') handleChat(); });
+
+    function handleChat(){
+      const q = $('#chat-input').value.trim().toLowerCase();
+      if(!q) return;
+      let a = '';
+      if(q.includes('recomenda')||q.includes('recomendás')||q.includes('que compro')||q.includes('que me recomendas')){
+        const hour = new Date().getHours();
+        if(hour<12) a = 'Para arrancar el día: Café instantáneo + galletitas de agua, y agua para hidratarte.';
+        else if(hour<18) a = 'Media tarde power: Alfajor + jugo de naranja, o una barrita de cereal si querés algo más liviano.';
+        else a = 'Si seguís cursando: Sándwich JyQ + gaseosa o agua. 💪';
+      } else if(q.includes('yerba')||q.includes('mate')){
+        a = 'Tenemos Yerba 500g y saquitos de mate cocido. ¿Querés que te agregue una de azúcar o unas galletitas para acompañar?';
+      } else if(q.includes('pago')||q.includes('tarjeta')||q.includes('mercado pago')||q.includes('efectivo')){
+        a = 'Aceptamos Efectivo, Tarjeta y Mercado Pago (QR). Si elegís MP te muestro un QR al finalizar.';
+      } else if(q.includes('hola')||q.includes('buen')||q.includes('hey')){
+        a = `¡Hola ${state.user?state.user.name:'!'}! ¿Listo para pedir algo rico?`;
+      } else {
+        a = 'Puedo ayudarte a elegir combos y contarte precios. Probá buscar por categoría con el filtro de arriba.';
+      }
+      assistantSay(a);
+      $('#chat-input').value = '';
+    }
+
+    // ======== QR falso (placeholder visual) ========
+    function drawFakeQR(sel){
+      const cv = document.querySelector(sel); const ctx=cv.getContext('2d');
+      ctx.clearRect(0,0,cv.width,cv.height);
+      // fondo cuadriculado simple
+      const size = 12;
+      for(let y=0;y<cv.height;y+=size){
+        for(let x=0;x<cv.width;x+=size){
+          if(((x+y)/size)%2<1){ ctx.fillStyle = '#e6ebff'; ctx.fillRect(x+2,y+2,size-4,size-4); }
+        }
+      }
+      // 3 ojos QR
+      const eye = (x,y)=>{ ctx.fillStyle='#0b1020'; ctx.fillRect(x,y,54,54); ctx.fillStyle='#e6ebff'; ctx.fillRect(x+8,y+8,38,38); ctx.fillStyle='#0b1020'; ctx.fillRect(x+18,y+18,18,18); }
+      eye(14,14); eye(cv.width-68,14); eye(14,cv.height-68);
+    }
+
+    // ======== Init ========
+    function init(){
+      // render catálogo
+      renderProducts(PRODUCTS);
+      // búsqueda inicial
+      updateCartUI();
+      renderRecs();
+      // si hay sesión previa (toma el último usuario usado)
+      const users = loadUsers();
+      const mats = Object.keys(users);
+      if(mats.length){
+        // busca el más reciente
+        const last = mats.sort((a,b)=> (users[b].lastSeen||0)-(users[a].lastSeen||0))[0];
+        state.user = { mat:last, name:users[last].name };
+        loadCart();
+        loadHist();
+      }
+      setStatus();
+
+      // placeholders amigables
+      $('#mat-input').value = mats.length? state.user.mat : '2025-001';
+      $('#name-input').value = mats.length? state.user.name : Array.from(KNOWN)[Math.floor(Math.random()*KNOWN.size)];
+
+      // Saludo inicial voz suave
+      greet();
+    }
+
+    init();
+  </script>
+</body>
+</html>
